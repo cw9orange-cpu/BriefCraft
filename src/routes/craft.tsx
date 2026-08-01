@@ -191,7 +191,7 @@ function CraftPage() {
           >
             BriefCraft
           </a>
-          <div className="flex items-center gap-4 text-sm"><span className="text-gray-600">{email}</span><span className="rounded-full bg-indigo-50 px-3 py-1 font-medium text-indigo-700">{credits ?? "…"} credits remaining</span><a href="/buy" className="text-indigo-600">Buy credits</a><button onClick={() => logout()} className="text-gray-500">Logout</button></div>
+          <div className="flex items-center gap-4 text-sm"><span className="text-gray-600">{email}</span><span className="rounded-full bg-indigo-50 px-3 py-1 font-medium text-indigo-700">{credits ?? "…"} credits remaining</span><a href="/claim" className="text-indigo-600">Claim Credits</a><a href="/buy" className="text-indigo-600">Buy credits</a><button onClick={() => logout()} className="text-gray-500">Logout</button></div>
         </div>
       </header>
 
