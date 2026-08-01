@@ -1,6 +1,9 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useState, useCallback, useRef } from "react";
+import { redirect } from "@tanstack/react-router";
+import { sql, ensureSchema } from "~/db";
+import { requireUser, currentUser } from "~/auth";
+import { useState, useCallback, useRef, useEffect } from "react";
 import {
   documentTypes,
   getSystemPrompt,
@@ -9,11 +12,15 @@ import {
 } from "~/prompts";
 
 // Server function to call OpenAI API
+const getCraftUser = createServerFn().handler(async () => { const user = await currentUser(); if (!user) throw redirect({ to: "/login" }); return user; });
+const logout = createServerFn({ method: "POST" }).handler(async () => { const { clearSession } = await import("~/auth"); clearSession(); throw redirect({ to: "/" }); });
 const craftDocument = createServerFn({ method: "POST" })
   .validator(
     (data: { input: string; docType: DocumentType }) => data,
   )
   .handler(async ({ data }) => {
+    const user = await requireUser();
+    if (user.credits_remaining <= 0) throw new Error("No credits remaining. Buy more credits to continue.");
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       throw new Error(
@@ -52,10 +59,15 @@ const craftDocument = createServerFn({ method: "POST" })
       choices: { message: { content: string } }[];
     };
 
-    return json.choices[0]?.message?.content ?? "";
+    const output = json.choices[0]?.message?.content ?? "";
+    await ensureSchema();
+    await sql()`update users set credits_remaining=credits_remaining-1 where id=${user.id} and credits_remaining > 0`;
+    await sql()`insert into generations (user_id,input_text,doc_type,output_text) values (${user.id},${data.input},${data.docType},${output})`;
+    return output;
   });
 
 export const Route = createFileRoute("/craft")({
+  beforeLoad: () => getCraftUser(),
   component: CraftPage,
 });
 
@@ -66,6 +78,9 @@ function CraftPage() {
   const [output, setOutput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [credits, setCredits] = useState<number | null>(null);
+  const [email, setEmail] = useState("");
+  useEffect(() => { getCraftUser().then((u) => { setCredits(u.credits_remaining); setEmail(u.email); }).catch(() => {}); }, []);
   const outputRef = useRef<HTMLDivElement>(null);
 
   const handleCraft = useCallback(async () => {
@@ -80,6 +95,7 @@ function CraftPage() {
         data: { input: input.trim(), docType },
       });
       setOutput(result);
+      setCredits((c) => c === null ? c : c - 1);
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Something went wrong. Please try again.",
@@ -124,7 +140,7 @@ function CraftPage() {
     URL.revokeObjectURL(url);
   }, [output, docType]);
 
-  const canSubmit = input.trim().length > 0 && !isLoading;
+  const canSubmit = input.trim().length > 0 && !isLoading && (credits === null || credits > 0);
 
   // Simple markdown-to-HTML renderer for display
   const renderMarkdown = useCallback((md: string): string => {
@@ -175,12 +191,7 @@ function CraftPage() {
           >
             BriefCraft
           </a>
-          <a
-            href="/"
-            className="text-sm text-gray-500 hover:text-gray-700"
-          >
-            ← Back home
-          </a>
+          <div className="flex items-center gap-4 text-sm"><span className="text-gray-600">{email}</span><span className="rounded-full bg-indigo-50 px-3 py-1 font-medium text-indigo-700">{credits ?? "…"} credits remaining</span><a href="/buy" className="text-indigo-600">Buy credits</a><button onClick={() => logout()} className="text-gray-500">Logout</button></div>
         </div>
       </header>
 
@@ -251,15 +262,9 @@ function CraftPage() {
               : "cursor-not-allowed bg-gray-300"
           }`}
         >
-          {isLoading ? (
-            <span className="flex items-center gap-2">
-              <Spinner />
-              Crafting...
-            </span>
-          ) : (
-            "Craft It →"
-          )}
+          {isLoading ? (<span className="flex items-center gap-2"><Spinner />Crafting...</span>) : ("Craft It →")}
         </button>
+        {credits === 0 && <a href="/buy" className="ml-4 font-medium text-indigo-600">Buy more credits →</a>}
 
         {/* Error */}
         {error && (

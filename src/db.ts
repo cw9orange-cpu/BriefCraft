@@ -1,29 +1,19 @@
 import { neon } from "@neondatabase/serverless";
 
-/**
- * Server-only handle to the team's database (Neon serverless Postgres over HTTP).
- * The connection string comes from `DATABASE_URL`, which the owner connects via
- * the database card and which is injected into the sandbox and passed to the live
- * host on publish. Resolved lazily (per call, not at module load) so the site
- * still builds and serves before a database is connected — the error only
- * surfaces if a query actually runs without `DATABASE_URL`.
- *
- * Use it only inside a `createServerFn()` handler or an `src/routes/api/*` route
- * (never client code):
- *
- *   const getPosts = createServerFn().handler(async () => {
- *     const rows = await sql()`select id, title, created_at from posts`;
- *     // Coerce non-primitive columns (timestamps are JS Dates) to strings before
- *     // returning to the client, or React will refuse to render them:
- *     return rows.map((r) => ({ ...r, created_at: String(r.created_at) }));
- *   });
- */
 export const sql = () => {
   const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error(
-      "DATABASE_URL is not set — connect a database (via the database card) before running queries.",
-    );
-  }
+  if (!url) throw new Error("DATABASE_URL is not configured");
   return neon(url);
 };
+
+let schemaPromise: Promise<void> | undefined;
+export function ensureSchema() {
+  if (!schemaPromise) schemaPromise = (async () => {
+    const q = sql();
+    await q`create table if not exists users (id uuid primary key default gen_random_uuid(), email text unique not null, password_hash text not null, created_at timestamptz not null default now(), credits_remaining int not null default 3)`;
+    await q`create table if not exists generations (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, input_text text not null, doc_type text not null, output_text text not null, created_at timestamptz not null default now())`;
+    await q`create table if not exists sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, token uuid unique not null, expires_at timestamptz not null, created_at timestamptz not null default now())`;
+    await q`create index if not exists sessions_token_idx on sessions(token)`;
+  })();
+  return schemaPromise;
+}

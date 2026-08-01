@@ -7,6 +7,7 @@ export const Route = createFileRoute("/")({
 function Home() {
   return (
     <div className="min-h-dvh bg-white">
+      <nav className="flex items-center justify-between border-b px-6 py-4"><a className="font-bold text-indigo-600" href="/">BriefCraft</a><div className="flex gap-4 text-sm"><a href="/login" className="text-gray-600">Login</a><a href="/signup" className="rounded-md bg-indigo-600 px-3 py-2 font-medium text-white">Sign Up</a></div></nav>
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50 to-white px-6 pb-20 pt-24 sm:pt-32">
         <div className="mx-auto max-w-3xl text-center">
@@ -23,11 +24,11 @@ function Home() {
               href="/craft"
               className="inline-block rounded-lg bg-indigo-600 px-8 py-4 text-base font-semibold text-white shadow-md transition hover:bg-indigo-700 hover:shadow-lg active:bg-indigo-800"
             >
-              Try it free →
+              Get started — 3 free documents →
             </a>
           </div>
           <p className="mt-3 text-sm text-gray-400">
-            No sign-up required. No credit card.
+            Create a free account to get 3 documents.
           </p>
         </div>
       </section>
@@ -139,7 +140,7 @@ function Home() {
               href="/craft"
               className="inline-block rounded-lg bg-indigo-600 px-8 py-4 text-base font-semibold text-white shadow-md transition hover:bg-indigo-700 hover:shadow-lg active:bg-indigo-800"
             >
-              Try it free →
+              Get started — 3 free documents →
             </a>
           </div>
         </div>
