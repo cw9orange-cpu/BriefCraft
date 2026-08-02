@@ -25,6 +25,7 @@ const claimCredits = createServerFn({ method: "POST" })
     }
     await ensureSchema();
     await sql()`update users set credits_remaining = credits_remaining + ${data.credits} where id = ${user.id}`;
+    await sql()`insert into claim_log (user_id, credits) values (${user.id}, ${data.credits})`;
     const updated = await sql()`select credits_remaining from users where id = ${user.id}`;
     return { added: data.credits, total: Number(updated[0].credits_remaining) };
   });

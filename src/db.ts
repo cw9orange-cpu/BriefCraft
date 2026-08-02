@@ -14,6 +14,9 @@ export function ensureSchema() {
     await q`create table if not exists generations (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, input_text text not null, doc_type text not null, output_text text not null, created_at timestamptz not null default now())`;
     await q`create table if not exists sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, token uuid unique not null, expires_at timestamptz not null, created_at timestamptz not null default now())`;
     await q`create index if not exists sessions_token_idx on sessions(token)`;
+    await q`create table if not exists claim_log (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, credits int not null, created_at timestamptz not null default now())`;
+    await q`create table if not exists admin_sessions (id uuid primary key default gen_random_uuid(), token uuid unique not null, expires_at timestamptz not null, created_at timestamptz not null default now())`;
+    await q`create index if not exists admin_sessions_token_idx on admin_sessions(token)`;
   })();
   return schemaPromise;
 }

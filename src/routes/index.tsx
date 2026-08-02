@@ -153,6 +153,7 @@ function Home() {
           <p className="mt-1 text-xs text-gray-400">
             Turn rough thoughts into polished documents — in seconds.
           </p>
+          <a href="/admin" className="mt-3 inline-block text-xs text-gray-300 hover:text-gray-500">Admin</a>
         </div>
       </footer>
     </div>
