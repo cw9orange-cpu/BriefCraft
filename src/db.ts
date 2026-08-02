@@ -17,6 +17,10 @@ export function ensureSchema() {
     await q`create table if not exists claim_log (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, credits int not null, created_at timestamptz not null default now())`;
     await q`create table if not exists admin_sessions (id uuid primary key default gen_random_uuid(), token uuid unique not null, expires_at timestamptz not null, created_at timestamptz not null default now())`;
     await q`create index if not exists admin_sessions_token_idx on admin_sessions(token)`;
+    await q`create table if not exists password_resets (id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade, token uuid unique not null, expires_at timestamptz not null, used_at timestamptz, created_at timestamptz not null default now())`;
+    await q`create index if not exists password_resets_token_idx on password_resets(token)`;
+    await q`create table if not exists email_queue (id uuid primary key default gen_random_uuid(), to_email text not null, subject text not null, body text not null, status text not null default 'pending', error text, created_at timestamptz not null default now(), sent_at timestamptz)`;
+    await q`create index if not exists email_queue_status_idx on email_queue(status)`;
   })();
   return schemaPromise;
 }

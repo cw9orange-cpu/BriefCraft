@@ -26,7 +26,7 @@ const loginAdmin = createServerFn({ method: "POST" })
     const password = process.env.ADMIN_PASSWORD || "briefcraft-admin-2026";
     if (data.password !== password) throw new Error("Incorrect admin password.");
     await ensureSchema();
-    const token = Bun.Crypto.randomUUID();
+    const token = crypto.randomUUID();
     await sql()`insert into admin_sessions (token, expires_at) values (${token}, now() + interval '1 day')`;
     setCookie(ADMIN_COOKIE, token, sessionOptions);
     return { ok: true };

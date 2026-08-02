@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { sql, ensureSchema } from "~/db";
 import { requireUser, currentUser } from "~/auth";
+import { sendEmail, siteBaseUrl } from "~/email";
 import { useState } from "react";
 
 const CREDIT_PACKS = [
@@ -27,7 +28,13 @@ const claimCredits = createServerFn({ method: "POST" })
     await sql()`update users set credits_remaining = credits_remaining + ${data.credits} where id = ${user.id}`;
     await sql()`insert into claim_log (user_id, credits) values (${user.id}, ${data.credits})`;
     const updated = await sql()`select credits_remaining from users where id = ${user.id}`;
-    return { added: data.credits, total: Number(updated[0].credits_remaining) };
+    const total = Number(updated[0].credits_remaining);
+    await sendEmail({
+      to: user.email,
+      subject: "Credits added to your BriefCraft account",
+      text: `Hi,\n\nYour credit purchase has been confirmed! We've added ${data.credits} credits to your BriefCraft account.\n\nYou now have ${total} credits total.\n\nReady to use them? Craft your next document:\n\n${siteBaseUrl()}/craft\n\n— The BriefCraft team`,
+    });
+    return { added: data.credits, total };
   });
 
 export const Route = createFileRoute("/claim")({
